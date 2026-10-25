@@ -175,7 +175,7 @@ video-downloader/
 │   ├── downloads/           # 临时下载文件（gitignore，30 分钟清理）
 │   ├── cookies/cookies.txt  # 可选：平台 Cookie（gitignore；YouTube 年龄墙用）
 │   ├── proxy.txt            # 可选：出站代理（gitignore，每行一个）
-│   ├── run.py               # 启动入口（host 0.0.0.0，读 PORT）
+│   ├── run.py               # 启动入口（host 127.0.0.1，读 PORT）
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
