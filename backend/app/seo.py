@@ -106,6 +106,8 @@ _FAQ = [
      "粘贴链接解析后，点击结果卡上的「AI 总结」按钮：有字幕的平台会基于字幕生成概述、要点、章节大纲（可点击时间戳跳转）与思维导图；无字幕平台会基于标题简介做简略总结并如实标注。每天有免费次数。"),
     ("下载的视频可以随便传播吗？",
      "不可以。下载内容仅供个人学习与备份，请尊重版权，遵守各平台用户协议及相关法律法规。"),
+    ("AI 总结支持哪些平台？效果如何？",
+     "B站、YouTube 等提供字幕的平台效果最佳，可生成概述、要点、章节与思维导图；无字幕视频会基于标题与简介生成简略总结，并如实标注总结依据。"),
 ]
 
 _DISCLAIMER = ("本工具基于开源项目 yt-dlp 构建，仅提供技术演示。所有视频内容版权归原平台及作者所有，"
@@ -208,16 +210,16 @@ def _head_tags(u: "str | None") -> str:
         lines.append(f'<meta name="twitter:image" content="{u}/og-image.png">')
     lines.append(f"""<style>
       .seo-fallback{{max-width:1080px;margin:0 auto;padding:48px 28px;line-height:1.7;
-        background:#f4f1ea;color:#111111;
-        font-family:"Helvetica Neue",Helvetica,Inter,Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}}
-      .seo-fallback h1{{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.035em;margin:0 0 18px;font-weight:700}}
+        background:#fbfaf8;color:#0e1525;
+        font-family:Inter,"Instrument Sans","Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}}
+      .seo-fallback h1{{font-size:clamp(34px,5vw,64px);line-height:1.06;letter-spacing:-.03em;margin:0 0 18px;font-weight:600}}
       .seo-fallback h2{{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:40px 0 12px;padding-top:12px;
-        border-top:1px solid #111111;font-weight:700}}
-      .seo-fallback h3{{font-size:16px;margin:18px 0 4px;font-weight:700}}
+        border-top:1px solid #e6e2dc;font-weight:600}}
+      .seo-fallback h3{{font-size:16px;margin:18px 0 4px;font-weight:600}}
       .seo-fallback p{{max-width:74ch}}
-      .seo-fallback p,.seo-fallback li{{font-size:13px;margin:6px 0;color:#3d3a35}}
+      .seo-fallback p,.seo-fallback li{{font-size:14px;margin:6px 0;color:#3a4458}}
       .seo-fallback ol,.seo-fallback ul{{padding-left:22px}}
-      .seo-fallback small{{color:#7a7468;font-size:11px}}
+      .seo-fallback small{{color:#6b7487;font-size:11px}}
     </style>
     <script type="application/ld+json">{_jsonld(u)}</script>""")
     return "\n    ".join(lines)

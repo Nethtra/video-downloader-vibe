@@ -1,4 +1,4 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
-yt-dlp>=2026.8.19
+yt-dlp>=2026.11.23
 stripe>=8

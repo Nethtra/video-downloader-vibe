@@ -2,16 +2,18 @@
 
 > 粘贴一个视频链接，下载原片；顺手让 AI 把 1 小时的视频讲成 3 分钟。
 > 单服务、单端口、无消息队列：Vue 3 + FastAPI + yt-dlp，SQLite 存账号与订单。
->
-> **在线演示**：本项目已部署在自有云服务器，仓库不公开站点地址（部署方式见「部署」一章）；B站下载与 YouTube 受平台 IP 风控限制，见下方「平台支持现状」
-> 仓库不包含 `backend/.env`、`backend/static`、`backend/data`、`backend/downloads`，需按下方步骤自行生成。
+>仓库不包含 `backend/.env`、`backend/static`、`backend/data`、`backend/downloads`，需按下方步骤自行生成。
 
 ![极易下首页（浅色）](docs/images/hero-light.jpg)
 
 <details>
-<summary>深色版 / 工作台 / 手机端截图</summary>
+<summary>深色版 / 功能走查 / 用户反馈 / 工作台 / 手机端截图</summary>
 
-![首页深色](docs/images/hero-dark.jpg)
+![首页深色（暗夜极光配色）](docs/images/hero-dark.jpg)
+
+![功能走查（高清下载演示）](docs/images/showcase.jpg)
+
+![用户反馈轮播](docs/images/reviews.jpg)
 
 ![解析结果与 AI 总结工作台](docs/images/workbench.jpg)
 
@@ -31,7 +33,8 @@
 
 - 粘贴链接即可解析：支持 `B站 / 抖音 / YouTube / 小红书 / 微博 / 快手 / X / Instagram / TikTok` 等 1000+ 平台（yt-dlp 引擎）
 - 兼容 App 分享口令文本、短链（`v.douyin.com`、`b23.tv`）
-- 多清晰度选择（360p ~ 4K）、仅音频提取（m4a）、下载进度实时显示
+- 多清晰度选择（360p ~ 4K）、仅音频提取（m4a）、下载进度实时显示（单调进度 + 失败自动重试）
+- 下载链路对 CDN 瞬断自愈：B站边缘节点中途断流（SSL EOF 等）自动换节点重试，已完成的流不重复下载
 - 抖音走自研免 Cookie 通道：服务端自铸访客 `ttwid`，无用户登录、无水印
 - 文件 30 分钟自动清理，不落长期存储
 
@@ -55,10 +58,10 @@
 **站点**
 
 - 6 语言：简体中文 / English / 日本語 / 한국어 / Español / Français（零依赖自研 i18n，浏览器语言自动检测）
-- 三态主题：跟随系统 / 浅色 / 深色（瑞士风格黑纸版）
+- 三态主题：跟随系统 / 浅色 / 深色（深色为暗夜极光配色，渐变与玻璃面板同步换深色配方）
 - 响应式布局，手机浏览器可完成完整流程
 - SEO / GEO：后端运行时注入 meta、canonical、OG、JSON-LD，提供 `robots.txt`、`sitemap.xml`、`llms.txt`
-- 瑞士国际主义视觉：12 栏网格、细线分隔、Instrument Serif + Inter（自托管，零外链字体）、克制的滚动动效
+- WebGL 渐变玻璃视觉：手写 shader 流动渐变 Hero（鼠标跟随弯曲、离屏自动暂停、reduced-motion 降级 CSS 兜底）、玻璃拟态面板、功能走查与反馈轮播、零三方动效库
 
 ## 平台支持现状
 
@@ -83,7 +86,7 @@
 | AI | DeepSeek / 智谱 GLM（OpenAI 兼容） | 流式输出；Provider 抽象可替换 |
 | 存储 | SQLite（标准库）+ 内存任务表 | 账号/会话/订单落库；下载与总结任务 30 分钟 TTL |
 | 支付 | Stripe Checkout | 无密钥自动回退 Mock |
-| 字体 | Instrument Serif + Inter | 仅 latin 子集，自托管 91KB |
+| 字体 | Instrument Sans + Inter + JetBrains Mono | 仅 latin 子集，自托管约 119KB；中文回退系统黑体 |
 
 ## 架构
 
@@ -162,7 +165,7 @@ video-downloader/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py          # 路由、静态托管、SPA/SEO 兜底、定时清理
-│   │   ├── downloader.py    # 解析/下载调度、平台分流、任务表、清晰度门禁
+│   │   ├── downloader.py    # 解析/下载调度、平台分流、任务表、清晰度门禁、CDN 瞬断重试
 │   │   ├── douyin.py        # 抖音免 Cookie 通道（ttwid + 分享页）
 │   │   ├── summarizer.py    # AI 总结：字幕、分块摘要、LLM Provider、SSE 缓冲
 │   │   ├── auth.py          # 注册/登录（scrypt）、Cookie 会话、会员判定
@@ -180,14 +183,17 @@ video-downloader/
 ├── frontend/
 │   ├── src/
 │   │   ├── App.vue          # 单页应用主体（模板 + 逻辑 + 样式）
-│   │   ├── components/MindMap.vue
+│   │   ├── components/
+│   │   │   ├── GradientCanvas.vue   # 零依赖 WebGL mesh gradient（Hero 与终 CTA）
+│   │   │   └── MindMap.vue
 │   │   ├── i18n.js          # 零依赖 6 语言字典
-│   │   ├── theme.js         # 三态主题
+│   │   ├── theme.js         # 三态主题（含响应式 isDarkMode）
 │   │   ├── currency.js      # 参考价换算
 │   │   └── style.css        # 设计令牌 + 字体 + 动效基础
-│   ├── public/fonts/        # 自托管 woff2（Inter / Instrument Serif）
+│   ├── public/fonts/        # 自托管 woff2（Inter / Instrument Sans / JetBrains Mono）
 │   └── vite.config.js       # outDir=../backend/static，/api 代理 8000
 ├── docs/                    # 需求、方案、模块设计与运维文档（见文末索引）
+├── ASSETS.md                # 第三方资源清单（字体/噪声 GLSL/来源与许可证）
 └── README.md
 ```
 
@@ -237,14 +243,15 @@ proxy_send_timeout 1200s;
 
 ## 设计系统
 
-2026-10-23 起全站改为**瑞士国际主义（Swiss Style）**：纸白 `#F4F1EA`、墨黑 `#111111`、强调红 `#DA291C`；12 栏网格、1px 细线、左对齐、零圆角/阴影/渐变；深色模式为黑纸版。
+2026-12-02 起全站改为 **WebGL 渐变玻璃风**：暖白画布 `#FBFAF8`、墨色 `#0E1525`、强调绿 `#12A26B`；粉彩流动渐变（apricot / lilac / glacier / butter / seafoam）+ 玻璃拟态面板 + 药丸按钮 + 20/28/32px 圆角体系与层叠阴影；深色模式为「暗夜极光」版（深蓝黑画布 + 低饱和渐变）。
 
-- **字体**：大标题 Instrument Serif 400（中文回退宋体），正文 Inter；均为 latin 子集自托管（共 91KB），不依赖 Google Fonts
-- **动效**：`v-reveal` 滚动入场、首屏分级淡入、导航滚动进度、平台跑马灯、按钮/卡片微交互；全部尊重 `prefers-reduced-motion`
-- **主题**：三态（跟随系统 / 浅 / 深），`theme.js` + CSS 变量，`index.html` 防闪烁
+- **渐变引擎**：`components/GradientCanvas.vue`，零依赖手写 WebGL（全屏三角形 + 3D simplex noise）；鼠标 0.045 缓动跟随弯曲、非精确指针走 Lissajous 漂移、离屏/切后台自动暂停、卸载释放上下文；`prefers-reduced-motion` 或 WebGL 不可用时降级为 CSS 多层径向渐变兜底
+- **字体**：标题 Instrument Sans（中文回退系统黑体），正文 Inter，数字/代码 JetBrains Mono；均 latin 子集自托管（约 119KB），不依赖任何字体 CDN
+- **动效**：仅两种缓动（入场 expo-out / 切换 swap）；`v-reveal` 滚动入场、指标数字 count-up、功能走查 7s 自动轮播（hover 冻结、点击暂停 15s、方向键）、反馈轮播 9s 自动 + 拖拽、跑马灯 38s、FAQ 手风琴；全部尊重 `prefers-reduced-motion`
+- **主题**：三态（跟随系统 / 浅 / 深），`theme.js` + CSS 变量 + `index.html` 防闪烁；渐变色板按主题切换双配方
 - **i18n**：`i18n.js` 扁平字典，6 语言，零依赖
 
-细节与设计决策见 [docs/11-前端瑞士风格改版.md](docs/11-前端瑞士风格改版.md)。
+第三方资源（字体、simplex noise GLSL 等）来源与许可证见 [ASSETS.md](ASSETS.md)。
 
 ## 已知限制
 
@@ -257,7 +264,7 @@ proxy_send_timeout 1200s;
 - 会员文案中的「批量下载队列 / 优先下载通道」尚未实现（PLANS 文案占位）
 - **不要以 Mock 支付状态公开上线**：未配置 `STRIPE_API_KEY` 时 `POST /api/pay/mock/confirm` 可用，
   任何人都能免费开通会员。对外运营前必须配置 Stripe 或关闭购买入口
-- Stripe 真实支付尚未完成 Test/Live 联调（代码路径完整，配置后需按 docs/06 §4 验收）
+- Stripe 支付：Test 模式已在本地跑通完整链路（下单 → Checkout → 回跳 → 会员生效）；Live 收款上线前需按 docs/06 §4 在生产配置验收
 
 ## 文档索引
 
@@ -273,7 +280,7 @@ proxy_send_timeout 1200s;
 | [08-宝塔部署指南](docs/08-宝塔部署指南.md) | 从零部署、域名/HTTPS、IP 风控实测、YouTube 专项 |
 | [09-B站直连通道方案](docs/09-B站直连通道方案.md) | WBI/指纹探测、全链路验证、开工清单（**已搁置**） |
 | [10-简历项目描述](docs/10-简历项目描述.md) | 项目经历写法与面试追问准备 |
-| [11-前端瑞士风格改版](docs/11-前端瑞士风格改版.md) | 设计令牌、字体、动效、组件规范与验证 |
+| [11-前端瑞士风格改版](docs/11-前端瑞士风格改版.md) | 瑞士风设计令牌与组件规范（**历史归档**，2026-12-02 起改为 WebGL 渐变玻璃风，现状见上方「设计系统」） |
 
 ## 免责声明
 
@@ -284,8 +291,7 @@ proxy_send_timeout 1200s;
 
 仓库暂未声明开源许可证（All rights reserved）。如需开源分发，建议补充 MIT 或 Apache-2.0 LICENSE 文件。
 
-## 致谢
 
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp)：1000+ 平台的解析能力
-- [FastAPI](https://fastapi.tiangolo.com/) / [Vue](https://vuejs.org/) / [Vite](https://vite.dev/)
-- [Inter](https://rsms.me/inter/) 与 [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif)（SIL OFL）
+
+- Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp)：1000+ 平台的解析能力
+- 完整第三方资源清单见 [ASSETS.md](ASSETS.md)

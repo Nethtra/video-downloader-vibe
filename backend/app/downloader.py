@@ -323,7 +323,11 @@ def _progress_hook(task_id, status_dict):
         if status_dict["status"] == "downloading":
             total = status_dict.get("total_bytes") or status_dict.get("total_bytes_estimate") or 0
             done = status_dict.get("downloaded_bytes") or 0
-            task["progress"] = int(done * 100 / total) if total else task.get("progress", 0)
+            pct = int(done * 100 / total) if total else task.get("progress", 0)
+            # 合并下载是多条流顺序进行（视频流 → 音轨）：进度必须单调，
+            # 否则第二条流开始时百分比会从 89% 跳回 6%，前端观感像"重新下载"；
+            # 同时封顶 99：合并下载时某条流先到 100% 仍显示"下载中"会像卡死，完成态由 done 给出 100
+            task["progress"] = min(99, max(task.get("progress", 0), pct))
             task["speed"] = status_dict.get("speed")
             task["eta"] = status_dict.get("eta")
         elif status_dict["status"] == "finished":
@@ -368,6 +372,11 @@ def _run_download(task_id: str, url: str, format_id: str, mode: str,
         "progress_hooks": [lambda d: _progress_hook(task_id, d)],
         "postprocessor_hooks": [merge_hook],
         "merge_output_format": "mp4",
+        # 网络韧性：B站 CDN（尤其 mcdn/PCDN 边缘节点）会中途掐 TLS
+        # （[SSL: UNEXPECTED_EOF_WHILE_READING]），socket 超时与重试要显式收紧
+        "socket_timeout": 30,
+        "retries": 10,
+        "fragment_retries": 10,
         # 轻量风控：模拟浏览器
         "http_headers": {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -414,9 +423,23 @@ def _run_download(task_id: str, url: str, format_id: str, mode: str,
                 task.update({"status": "error", "error": str(e)[:500]})
 
     try:
-        final = _attempt_download(opts)
+        # B站 CDN 节点瞬断（SSL EOF 等）靠"重试 + 续传"自愈：重试时重新 extract_info
+        # 会拿到新的节点调度，已完成的视频流文件会被 yt-dlp 跳过（has already been
+        # downloaded），只补失败的那条流，代价很小
+        final = None
+        last_err = None
+        for attempt in range(3):
+            try:
+                final = _attempt_download(opts)
+                if final is None:
+                    raise RuntimeError("下载完成但未找到产物文件")
+                break
+            except Exception as e:
+                last_err = e
+                if attempt < 2:
+                    time.sleep(2)
         if final is None:
-            raise RuntimeError("下载完成但未找到产物文件")
+            raise last_err
         _mark_done(final)
     except Exception as e:
         # 年龄墙定向降级：匿名被拦且站长配置了 cookies.txt 时，带 Cookie 再试一次

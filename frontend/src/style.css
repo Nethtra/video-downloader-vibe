@@ -7,96 +7,169 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("/fonts/instrument-serif-latin.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Instrument Sans";
+  src: url("/fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("/fonts/instrument-serif-italic-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
   font-display: swap;
 }
 
 /* ==========================================================================
-   极易下 · 瑞士国际主义风格（Swiss Style / International Typographic Style）
+   极易下 · WebGL 渐变玻璃风格（参考 VibeFather "WebGL Gradient SaaS" 设计系统）
    --------------------------------------------------------------------------
-   规则
-   · 颜色只有三种：墨黑（ink）、纸白（paper）、强调红（#DA291C），全部平涂
-   · 字体只用 400 / 700 两个字重；标题极大、正文很小
-   · 零圆角、零阴影、零渐变、零模糊；分隔一律用 1px 细线
-   · 深色模式 = 黑纸版：黑底、米白字、同一个强调红
+   · 暖白画布 + 粉彩流动渐变（Hero 由 GradientCanvas 组件渲染，此处定义兜底色）
+   · 玻璃拟态卡片：半透明白 + blur + 细环 + 层叠阴影；圆角 20/28/32px + 药丸按钮
+   · 强调色：绿 #12A26B（用户指定；链接/eyebrow/图标/焦点环）
+   · 字体：标题 Instrument Sans（中文回退黑体系）/ 正文 Inter / 数字与代码 JetBrains Mono
+   · 深色模式 = 暗夜极光版：深蓝黑画布 + 低饱和渐变 + 深色玻璃
    ========================================================================== */
 
 :root {
-  /* 纸与墨 */
-  --paper: #f4f1ea;
-  --paper-2: #ece7db;      /* 次级底色（极少用） */
-  --ink: #111111;
-  --ink-2: #3d3a35;
-  --ink-3: #7a7468;
-  --rule: #111111;         /* 主分隔线：与墨同色 */
-  --rule-soft: #d6d0c1;    /* 次级分隔线 */
-  --red: #da291c;
-  --red-dark: #b01f14;
+  /* 画布与面板 */
+  --canvas: #fbfaf8;        /* 页面底色 / 滚动后导航 / 页脚 */
+  --surface: #ffffff;       /* 卡片、定价卡、激活 Tab */
+  --mist: #f3f1ee;          /* 评价带背景、Tab 舞台 */
+  --line: #e6e2dc;          /* 细线、卡片描边、描边按钮 */
 
-  /* 兼容旧变量名（组件内仍有引用，全部指向新色板） */
-  --primary: var(--red);
-  --primary-dark: var(--red-dark);
-  --primary-bg: transparent;
+  /* 墨色 */
+  --ink: #0e1525;           /* 标题、主按钮、代码卡底 */
+  --ink-soft: #3a4458;      /* 正文、导航链接 */
+  --muted: #6b7487;         /* 次级文本、说明 */
+  --logo-gray: #8a92a3;     /* 平台 wordmark */
+
+  /* 强调色（用户选定：绿） */
+  --accent: #12a26b;
+  --accent-dark: #0d7e52;   /* hover 加深 */
+  --accent-tint: #e6f6ee;   /* chip 底色 */
+  --caution: #d98b06;
+  --caution-tint: #fff4db;
+  --negative: #e5484d;
+  --negative-tint: #fdecec;
+
+  /* 渐变色板（shader 与 CSS 兜底共用） */
+  --grad-base: #fff1e4;
+  --grad-1: #ff9e7a;        /* apricot */
+  --grad-2: #b39dff;        /* lilac */
+  --grad-3: #8fd3ff;        /* glacier */
+  --grad-4: #ffe08a;        /* butter */
+  --grad-5: #9eecd0;        /* seafoam */
+
+  /* 圆角体系 */
+  --r-pill: 9999px;
+  --r-panel: 20px;          /* 浮动产品面板、小卡 */
+  --r-card: 28px;           /* bento、定价卡、Tab 舞台 */
+  --r-cta: 32px;            /* 终 CTA 框 */
+  --r-tile: 12px;           /* 面板内小瓦片 */
+  --r-chip: 6px;            /* 表格状态 chip */
+
+  /* 阴影体系（层叠软阴影） */
+  --shadow-card: 0 1px 2px rgba(14, 21, 37, 0.05), 0 4px 16px rgba(14, 21, 37, 0.06);
+  --shadow-lift: 0 2px 4px rgba(14, 21, 37, 0.07), 0 16px 40px rgba(14, 21, 37, 0.12);
+  --shadow-panel: 0 32px 64px -16px rgba(14, 21, 37, 0.22), 0 12px 28px rgba(14, 21, 37, 0.1);
+
+  /* 字体 */
+  --font-display: "Instrument Sans", "Inter", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono",
+    Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* 动效：仅两种缓动 */
+  --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);  /* expo out：入场 */
+  --ease-swap: cubic-bezier(0.22, 1, 0.36, 1);     /* swap：Tab/轮播/价格切换 */
+
+  /* 焦点环（强调绿） */
+  --ring: rgba(18, 162, 107, 0.45);
+
+  /* 玻璃配方（导航 / Hero 面板 / 浮动芯片共用） */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-soft: rgba(255, 255, 255, 0.55);  /* eyebrow chip、玻璃药丸 */
+  --glass-blur: blur(18px) saturate(160%);
+
+  /* ---- 兼容旧变量名（MindMap.vue 等组件仍引用，统一指向新色板） ---- */
+  --paper: var(--canvas);
+  --paper-2: var(--mist);
+  --ink-2: var(--ink-soft);
+  --ink-3: var(--muted);
+  --rule: var(--line);
+  --rule-soft: var(--line);
+  --red: var(--accent);
+  --red-dark: var(--accent-dark);
+  --primary: var(--accent);
+  --primary-dark: var(--accent-dark);
+  --primary-bg: var(--accent-tint);
   --text-1: var(--ink);
-  --text-2: var(--ink-2);
-  --text-3: var(--ink-3);
-  --bg-page: var(--paper);
-  --bg-card: var(--paper);
-  --bg-elevated: var(--paper);
-  --border: var(--rule-soft);
-  --card: var(--paper);
-  --radius: 0;
-  --shadow: none;
-  --shadow-lift: none;
-  --danger: var(--red);
-  --ok-bg: transparent;
-  --ok-text: var(--ink);
-  --badge-teal-bg: transparent;
-  --badge-teal-text: var(--ink);
-  --badge-amber-bg: transparent;
-  --badge-amber-text: var(--ink-2);
-  --btn-disabled: #b8b1a3;
-  --nav-bg: var(--paper);
-  --scroll-thumb: #c4bdae;
-  --scroll-thumb-hover: #8f887a;
-
-  /* 字体：新怪诞无衬线（Helvetica 系）。中文回退到系统黑体，保持等线观感 */
-  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, "Segoe UI",
-    "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  /* 展示字体：Instrument Serif（拉丁）+ 宋体回退（中文），只用于大标题 */
-  --font-display: "Instrument Serif", "Songti SC", "STSong", "SimSun",
-    "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas,
-    "Liberation Mono", monospace;
+  --text-2: var(--ink-soft);
+  --text-3: var(--muted);
+  --bg-page: var(--canvas);
+  --bg-card: var(--surface);
+  --bg-elevated: var(--surface);
+  --border: var(--line);
+  --card: var(--surface);
+  --radius: var(--r-panel);
+  --danger: var(--negative);
+  --ok-bg: var(--accent-tint);
+  --ok-text: var(--accent-dark);
+  --btn-disabled: #c9c3b8;
+  --btn-disabled-text: #ffffff;
+  --nav-bg: var(--canvas);
+  --scroll-thumb: #d5d0c6;
+  --scroll-thumb-hover: #a8a294;
 
   color-scheme: light;
 }
 
-/* 深色 = 黑纸版：反转墨与纸，强调红稍微提亮以保证对比度 */
+/* 深色 = 暗夜极光版：深蓝黑画布、反白墨色、提亮强调绿、低饱和渐变 */
 html.dark {
-  --paper: #0d0d0d;
-  --paper-2: #161616;
-  --ink: #f2efe8;
-  --ink-2: #cbc5b9;
-  --ink-3: #8c867c;
-  --rule: #f2efe8;
-  --rule-soft: #333333;
-  --red: #e4392b;
-  --red-dark: #ff5a4a;
+  --canvas: #0f131a;
+  --surface: #171d27;
+  --mist: #131820;
+  --line: rgba(240, 242, 246, 0.1);
 
-  --btn-disabled: #4a4a4a;
-  --scroll-thumb: #3a3a3a;
-  --scroll-thumb-hover: #5a5a5a;
+  --ink: #f0f2f6;
+  --ink-soft: #b8c0ce;
+  --muted: #7d8698;
+  --logo-gray: #5c6578;
+
+  --accent: #2fc98c;
+  --accent-dark: #3bd79b;   /* 深色下 hover 提亮而非加深 */
+  --accent-tint: rgba(47, 201, 140, 0.14);
+  --caution: #e8a93c;
+  --caution-tint: rgba(232, 169, 60, 0.14);
+  --negative: #f06a6e;
+  --negative-tint: rgba(240, 106, 110, 0.14);
+
+  --grad-base: #1b2230;
+  --grad-1: #b5715a;
+  --grad-2: #7d6bc4;
+  --grad-3: #5e93c4;
+  --grad-4: #b09a56;
+  --grad-5: #5fae8f;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.45), 0 16px 48px rgba(0, 0, 0, 0.5);
+  --shadow-panel: 0 32px 64px -16px rgba(0, 0, 0, 0.6), 0 12px 28px rgba(0, 0, 0, 0.45);
+
+  --ring: rgba(47, 201, 140, 0.5);
+
+  --glass-bg: rgba(23, 29, 39, 0.72);
+  --glass-border: rgba(240, 242, 246, 0.14);
+  --glass-soft: rgba(23, 29, 39, 0.55);
+  --glass-blur: blur(18px) saturate(140%);
+
+  --btn-disabled: #333c4d;
+  --btn-disabled-text: #9aa3b5;
+  --scroll-thumb: #2c3340;
+  --scroll-thumb-hover: #4a5262;
 
   color-scheme: dark;
 }
@@ -113,17 +186,19 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.6;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--canvas);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11";
 }
 
-/* 所有标题：中性、紧凑、负字距，只有 400 / 700 两档 */
+/* 标题：展示字体、600 字重、负字距 */
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 600;
   line-height: 1.06;
   letter-spacing: -0.02em;
 }
@@ -136,42 +211,48 @@ a {
 button {
   font-family: inherit;
   cursor: pointer;
-  border-radius: 0;
 }
 
 input, select, textarea {
   font-family: inherit;
-  border-radius: 0;
 }
 
 ::selection {
-  background: var(--red);
+  background: var(--accent);
   color: #fff;
 }
 
-/* 方角细滚动条（瑞士风格不用圆角胶囊） */
+/* 键盘焦点环：3px 半透明绿 + 2px 外偏移 */
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 细滚动条 */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* 12 栏网格容器：左右留白固定，内容边缘永远对齐网格线 */
+/* 内容容器：1200px / 侧距 24px（640 以下 20px） */
 .container {
-  max-width: 1240px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 28px;
+  padding: 0 24px;
 }
 
-@media (max-width: 600px) {
-  .container { padding: 0 18px; }
-  body { font-size: 14px; }
+@media (max-width: 640px) {
+  .container { padding: 0 20px; }
+  body { font-size: 15px; }
 }
 
 /* ==========================================================================
-   动效基础（参考 claude.com 的克制节奏：位移 16~22px + 长缓动，不弹跳）
+   动效基础
+   入场统一 expo-out；Swap 用于 Tab / 轮播 / 价格切换
    ========================================================================== */
 @keyframes rise {
-  from { opacity: 0; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: none; }
 }
 @keyframes fade-up {
@@ -182,20 +263,33 @@ input, select, textarea {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
+/* 浮动面板/芯片的悬浮呼吸（振幅 6px，配 animation-duration/delay 各自定制） */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+/* 状态点脉冲 */
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(18, 162, 107, 0.35); }
+  60%      { box-shadow: 0 0 0 6px rgba(18, 162, 107, 0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 
 /* 滚动入场：由 v-reveal 指令挂上 .reveal，进入视口后加 .is-in */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(24px);
   transition:
-    opacity 0.75s cubic-bezier(0.2, 0.65, 0.3, 1),
-    transform 0.75s cubic-bezier(0.2, 0.65, 0.3, 1);
+    opacity 0.7s var(--ease-entrance),
+    transform 0.7s var(--ease-entrance);
   will-change: opacity, transform;
 }
 .reveal.is-in { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: opacity 0.2s !important; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
 }
